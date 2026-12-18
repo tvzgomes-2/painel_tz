@@ -2,6 +2,17 @@
 
 O site tem páginas independentes, cada uma com seu próprio número de versão (ver arquitetura em `ROADMAP.md` § 0). Cada página tem a sua seção: **Dados da tese** primeiro (a mais nova), **Rede de empresas** e **Painel Brasil** em seguida. Desde 13/11/2026 o site está na **era Canoa**: as três páginas saem da fase de teste em v1.0.0, na base congelada de 11/11/2026.
 
+# Pesquisa colaborativa (`pesquisa.html`)
+
+## Correção do formulário (2026-12-18)
+
+Reclamação recebida (ver `FEEDBACK.md`): ao clicar em enviar com algum campo esquecido, todo o preenchimento se perdia e era preciso recomeçar.
+
+- **Rascunho no navegador:** cada campo é guardado no `localStorage` a cada alteração e restaurado ao abrir a página; o rascunho só é apagado depois do envio com sucesso. O arquivo anexado não é guardado (limitação do navegador) — a página avisa.
+- **Validação própria antes do envio:** o formulário passa a `novalidate` e um script confere os obrigatórios (nome, e-mail, tipo, título, descrição) e o formato do e-mail e do link; lista em português, junto ao botão, o que falta, marca os campos e não apaga nada. O link sem `https://` era uma causa provável de bloqueio sem explicação clara.
+- Testado em Chromium sem rede: envio com campos faltando mantém tudo; recarregar a página restaura o preenchimento.
+- **Créditos depois da defesa (todas as páginas, 18/12/2026):** no rodapé, "Doutorando" passa a "Doutor" (defesa aprovada em 17/12/2026), inclusive nos modelos `scripts/head.html`, `scripts/head-ge.html` e `scripts/verbetes-fonte.html`.
+
 # Dados e conceitos (`dados.html`, tag Dados; até 13/11/2026, "Dados da tese")
 
 ## v1.0.0 (atual — 2026-11-13, em validação; era Canoa)

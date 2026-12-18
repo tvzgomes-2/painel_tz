@@ -61,3 +61,9 @@ Item derivado: zoom/pan no mapa (ver ROADMAP — Claude confirmou que é tecnica
 > Acho que uma legenda ajudaria aos leigos no entendimento das seguintes siglas: IBEU, IDH, PDMU, Hierarquia REGIC, NTU, Arranjo Metropolitano (fora do arranjo, satélite do arranjo, sede/co-sede do arranjo)
 
 Itens derivados: auto-zoom pra UF selecionada (reforça o pedido do Colega 4, com proposta de implementação mais específica); suprimir tooltip fora do recorte de UF; glossário de siglas pra leigos.
+
+### 2026-12-18 — Usuária/o do formulário 1 (relato ao autor)
+
+> Qdo flega enviar, se vc esquece algum campo, apaga todos preenchimentos e tem que recomeçar.
+
+Itens derivados: não perder o preenchimento do formulário da Pesquisa colaborativa; mensagem clara do que falta antes do envio.

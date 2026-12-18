@@ -103,6 +103,10 @@
   .sitenav .links a:hover{color:#fff;}
   .sitenav .links a[aria-current="page"]{color:#fff;border-bottom-color:#F5E400;font-weight:700;}
   @media (max-width:640px){ .sitenav{padding:8px 16px;font-size:12.5px;} .sitenav .links{margin-left:0;width:100%;gap:2px 14px;} .sitenav .marca{font-size:11.5px;} }
+  .aviso-form{background:#fff3f6;border:1px solid var(--rosa);border-left:4px solid var(--rosa);border-radius:6px;padding:10px 14px;margin:14px 0 8px;color:#222;font-size:.95em;}
+  .aviso-form ul{margin:6px 0 0 18px;padding:0;}
+  .nota-rascunho{font-size:.85em;opacity:.75;margin:10px 0;}
+  .campo-faltando{outline:2px solid var(--rosa);outline-offset:2px;}
 </style>
 </head>
 <body>
@@ -206,6 +210,8 @@
       <textarea id="observacoes" name="observacoes"></textarea>
     </fieldset>
 
+    <div id="avisoForm" class="aviso-form" role="alert" hidden></div>
+    <p class="nota-rascunho">O que você preencher fica guardado neste navegador até o envio: se algo der errado, é só voltar a esta página. Só o arquivo anexado precisa ser escolhido de novo.</p>
     <button type="submit" class="enviar" data-fs-submit-btn>Enviar contribuição</button>
     <p class="privacidade">Seus dados de contato são usados só para eventual retorno da equipe de pesquisa sobre esta contribuição, não são publicados nem compartilhados com terceiros.</p>
   </form>
@@ -213,7 +219,7 @@
   <footer>
     <div class="fgrid">
       <div class="fnames">
-        <div><b>Thiago Von Zeidler Gomes</b> · Doutorando</div>
+        <div><b>Thiago Von Zeidler Gomes</b> · Doutor</div>
         <div><b>Prof.ª Dr.ª Silvana Maria Zioni</b> · Orientadora</div>
       </div>
       <div class="flogos">
@@ -232,12 +238,84 @@
   </footer>
 </div>
 <script>
+/* Rascunho e validação do formulário (18/12/2026): ninguém perde o que preencheu.
+   - salva cada campo no navegador (localStorage) a cada alteração e restaura ao abrir a página;
+   - antes de enviar, confere os campos obrigatórios e lista em português o que falta, sem apagar nada;
+   - o rascunho só é apagado depois do envio com sucesso. */
+(function () {
+  var KEY = 'tz_pesquisa_rascunho_v1';
+  var form = document.getElementById('formPesquisa');
+  if (!form) return;
+  var aviso = document.getElementById('avisoForm');
+  var NOMES = { nome: 'Nome', _replyto: 'E-mail', tipo: 'Tipo de contribuição', titulo: 'Título ou referência da fonte', descricao: 'Resumo ou descrição', link: 'Link, DOI ou URL' };
+  function pular(el) { return !el.name || el.type === 'file' || el.type === 'hidden' || el.type === 'submit'; }
+  function salvar() {
+    var d = {};
+    Array.prototype.forEach.call(form.elements, function (el) {
+      if (pular(el)) return;
+      if (el.type === 'radio') { if (el.checked) d[el.name] = el.value; return; }
+      if (el.type === 'checkbox') { d[el.name] = d[el.name] || []; if (el.checked) d[el.name].push(el.value); return; }
+      d[el.name] = el.value;
+    });
+    try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {}
+  }
+  function restaurar() {
+    var d = null;
+    try { d = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+    if (!d) return;
+    Array.prototype.forEach.call(form.elements, function (el) {
+      if (pular(el) || !(el.name in d)) return;
+      var v = d[el.name];
+      if (el.type === 'radio') el.checked = (el.value === v);
+      else if (el.type === 'checkbox') el.checked = Array.isArray(v) && v.indexOf(el.value) >= 0;
+      else el.value = v;
+    });
+  }
+  window.tzLimparRascunho = function () { try { localStorage.removeItem(KEY); } catch (e) {} };
+  restaurar();
+  form.addEventListener('input', salvar);
+  form.addEventListener('change', function (ev) { salvar(); if (ev.target.classList) ev.target.classList.remove('campo-faltando'); });
+  form.addEventListener('input', function (ev) { if (ev.target.classList) ev.target.classList.remove('campo-faltando'); });
+  /* validação própria: o navegador não bloqueia nem limpa; a mensagem fica junto ao botão */
+  form.noValidate = true;
+  document.addEventListener('submit', function (ev) {
+    if (ev.target !== form) return;
+    salvar();
+    var faltam = [], primeiro = null, vistos = {};
+    Array.prototype.forEach.call(form.elements, function (el) {
+      if (pular(el) || el.checkValidity()) { if (el.classList) el.classList.remove('campo-faltando'); return; }
+      if (vistos[el.name]) return;
+      vistos[el.name] = true;
+      var alvo = el.type === 'radio' ? (el.closest('.radios') || el) : el;
+      alvo.classList.add('campo-faltando');
+      var nome = NOMES[el.name] || el.name;
+      if (el.validity.typeMismatch && el.type === 'email') nome += ' (confira o endereço)';
+      else if (el.validity.typeMismatch && el.type === 'url') nome += ' (use o endereço completo, começando com https://)';
+      faltam.push(nome);
+      if (!primeiro) primeiro = el;
+    });
+    if (faltam.length) {
+      ev.preventDefault();
+      ev.stopImmediatePropagation();
+      aviso.innerHTML = '<b>Falta pouco: confira ' + (faltam.length > 1 ? 'estes campos' : 'este campo') + '.</b> Nada do que você preencheu foi apagado.<ul><li>' + faltam.join('</li><li>') + '</li></ul>';
+      aviso.hidden = false;
+      try { primeiro.focus({ preventScroll: true }); } catch (e) {}
+      (primeiro.closest('fieldset') || primeiro).scrollIntoView({ behavior: 'smooth', block: 'center' });
+    } else {
+      aviso.hidden = true;
+    }
+  }, true);
+})();
+</script>
+<script>
   window.formspree = window.formspree || function () { (formspree.q = formspree.q || []).push(arguments); };
   formspree('initForm', {
     formElement: '#formPesquisa',
     formId: 'xpqvkqnk',
     renderSuccess: function () {
       var el = document.querySelector('[data-fs-success]');
+      if (window.tzLimparRascunho) window.tzLimparRascunho();
+      var av = document.getElementById('avisoForm'); if (av) av.hidden = true;
       if (el) {
         el.textContent = 'Obrigado! Recebemos sua contribuição — nossa equipe vai revisar e retornar se for necessário.';
         el.style.display = 'block';
